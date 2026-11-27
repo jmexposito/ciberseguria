@@ -385,9 +385,11 @@ textarea:focus-visible {
   text-transform: uppercase;
 }
 
-/* Fecha de primera publicación de cada sección (seguimiento) */
-.section-since { margin-left:.55em; padding-left:.65em; border-left:1px solid currentColor; opacity:.62; font-weight:700; white-space:nowrap; }
-@media (max-width:580px) { .section-since { display:block; margin:6px 0 0; padding-left:0; border-left:0; } }
+/* Fecha de primera publicación de cada sección (seguimiento): caja pequeña a la derecha */
+:has(> .section-since):not(.cara-b-heading) { position:relative; }
+.section-since { position:absolute; z-index:3; top:0; right:0; padding:6px 9px 5px; color:inherit; border:1px solid currentColor; border-radius:2px 9px 9px; font:700 .62rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.11em; text-transform:uppercase; white-space:nowrap; opacity:.7; pointer-events:none; }
+.alfa-home-heading > .section-since { top:-34px; }
+@media (max-width:1020px) { .eunomia-home-grid > .section-since { top:-34px; } }
 
 
 .eyebrow {

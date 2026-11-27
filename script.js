@@ -72,12 +72,15 @@
       const finalRotation = ((index * 29) % 19) - 9;
       const number = String(index + 1).padStart(2, '0');
       const statusClass = project.status === 'live' ? 'is-live' : project.status === 'experiment' ? 'is-experiment' : 'is-coming-soon';
-      const art = project.featured
+      const previewImages = Array.isArray(project.images) ? project.images.slice(0, 6) : [];
+      const art = previewImages.length
+        ? `<div class="cara-b-preview" style="--preview-count:${previewImages.length}" aria-hidden="true">${previewImages.map((src, imageIndex) => `<img src="${escapeHTML(src)}" alt="" loading="lazy" decoding="async" style="--preview-index:${imageIndex}">`).join('')}<span class="cara-b-preview-tag">${escapeHTML(project.artLabel || 'Vista previa')}</span></div>`
+        : project.featured
         ? `<div class="cara-b-live-art" aria-hidden="true"><span>${escapeHTML(project.artLabel || '90:00')}</span><div><i></i><i></i><i></i><i></i><i></i></div><b>▶</b></div>`
         : `<div class="cara-b-placeholder-art" aria-hidden="true"><span>${number}</span><i></i><i></i><b>${escapeHTML(project.type)}</b></div>`;
       const actionLabel = project.actionLabel ? project.actionLabel : project.featured ? 'Abrir 90 Minutos' : project.placeholder ? 'Abrir ejemplo' : 'Abrir proyecto';
       return `
-        <div class="cara-b-positioner${project.featured ? ' is-featured' : ''}" data-cara-b-index="${index}" data-stack-x="${stackX}" data-stack-y="${stackY}" data-open-x="${openX.toFixed(2)}" data-open-y="${openY.toFixed(2)}" data-open-z="${20 + (index % 4) * 12}" data-initial-rotation="${initialRotation}" data-final-rotation="${finalRotation}" data-scale="${project.featured ? '1.08' : '1'}">
+        <div class="cara-b-positioner${project.featured ? ' is-featured' : ''}${previewImages.length ? ' has-preview' : ''}" data-cara-b-index="${index}" data-stack-x="${stackX}" data-stack-y="${stackY}" data-open-x="${openX.toFixed(2)}" data-open-y="${openY.toFixed(2)}" data-open-z="${20 + (index % 4) * 12}" data-initial-rotation="${initialRotation}" data-final-rotation="${finalRotation}" data-scale="${project.featured ? '1.08' : '1'}">
           <a class="cara-b-object cara-b-object-${(index % 4) + 1} ${statusClass}${project.featured ? ' is-featured' : ''}" href="${escapeHTML(project.url)}" target="_blank" rel="noopener noreferrer" aria-labelledby="${escapeHTML(project.id)}-title">
             <div class="cara-b-piece-top"><span>${escapeHTML(project.type)}</span><b>${project.placeholder ? 'PLACEHOLDER' : 'PROYECTO ACTIVO'} · ${number}</b></div>
             ${art}
