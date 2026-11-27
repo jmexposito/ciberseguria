@@ -385,6 +385,11 @@ textarea:focus-visible {
   text-transform: uppercase;
 }
 
+/* Fecha de primera publicación de cada sección (seguimiento) */
+.section-since { margin-left:.55em; padding-left:.65em; border-left:1px solid currentColor; opacity:.62; font-weight:700; white-space:nowrap; }
+@media (max-width:580px) { .section-since { display:block; margin:6px 0 0; padding-left:0; border-left:0; } }
+
+
 .eyebrow {
   display: flex;
   align-items: center;

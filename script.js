@@ -53,6 +53,9 @@
   const caraBStack = document.querySelector('#cara-b-stack');
   if (caraBStack) {
     const caraBProjects = data.caraB || [];
+    const caraBGroup = document.querySelector('#cara-b-group');
+    const caraBGroups = [...new Set(caraBProjects.map((project) => project.group).filter(Boolean))];
+    if (caraBGroup && caraBGroups.length === 1) { caraBGroup.innerHTML = `${escapeHTML(caraBGroups[0])} <span aria-hidden="true">↘</span>`; caraBGroup.hidden = false; }
     caraBStack.innerHTML = caraBProjects.map((project, index) => {
       const ring = Math.floor(index / 6);
       const ringStart = ring * 6;
@@ -60,8 +63,9 @@
       const slot = index - ringStart;
       const angle = (215 + slot * (360 / Math.max(1, itemsInRing)) + ring * 28) * Math.PI / 180;
       const radius = project.featured ? 250 : 295 + (slot % 2) * 25 + ring * 82;
-      const openX = Math.cos(angle) * radius - (slot === 3 ? 180 : 0);
-      const openY = Math.sin(angle) * radius * 0.78 - (slot === 3 ? 70 : 0);
+      const single = caraBProjects.length === 1;
+      const openX = single ? 0 : Math.cos(angle) * radius - (slot === 3 ? 180 : 0);
+      const openY = single ? 0 : Math.sin(angle) * radius * 0.78 - (slot === 3 ? 70 : 0);
       const stackX = ((index % 3) - 1) * 13 + Math.floor(index / 3) * 7;
       const stackY = index * 9 - 10;
       const initialRotation = ((index * 19) % 23) - 11;
@@ -69,9 +73,9 @@
       const number = String(index + 1).padStart(2, '0');
       const statusClass = project.status === 'live' ? 'is-live' : project.status === 'experiment' ? 'is-experiment' : 'is-coming-soon';
       const art = project.featured
-        ? `<div class="cara-b-live-art" aria-hidden="true"><span>90:00</span><div><i></i><i></i><i></i><i></i><i></i></div><b>▶</b></div>`
+        ? `<div class="cara-b-live-art" aria-hidden="true"><span>${escapeHTML(project.artLabel || '90:00')}</span><div><i></i><i></i><i></i><i></i><i></i></div><b>▶</b></div>`
         : `<div class="cara-b-placeholder-art" aria-hidden="true"><span>${number}</span><i></i><i></i><b>${escapeHTML(project.type)}</b></div>`;
-      const actionLabel = project.featured ? 'Abrir 90 Minutos' : project.placeholder ? 'Abrir ejemplo' : 'Abrir proyecto';
+      const actionLabel = project.actionLabel ? project.actionLabel : project.featured ? 'Abrir 90 Minutos' : project.placeholder ? 'Abrir ejemplo' : 'Abrir proyecto';
       return `
         <div class="cara-b-positioner${project.featured ? ' is-featured' : ''}" data-cara-b-index="${index}" data-stack-x="${stackX}" data-stack-y="${stackY}" data-open-x="${openX.toFixed(2)}" data-open-y="${openY.toFixed(2)}" data-open-z="${20 + (index % 4) * 12}" data-initial-rotation="${initialRotation}" data-final-rotation="${finalRotation}" data-scale="${project.featured ? '1.08' : '1'}">
           <a class="cara-b-object cara-b-object-${(index % 4) + 1} ${statusClass}${project.featured ? ' is-featured' : ''}" href="${escapeHTML(project.url)}" target="_blank" rel="noopener noreferrer" aria-labelledby="${escapeHTML(project.id)}-title">
