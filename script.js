@@ -78,6 +78,40 @@
         : project.featured
         ? `<div class="cara-b-live-art" aria-hidden="true"><span>${escapeHTML(project.artLabel || '90:00')}</span><div><i></i><i></i><i></i><i></i><i></i></div><b>▶</b></div>`
         : `<div class="cara-b-placeholder-art" aria-hidden="true"><span>${number}</span><i></i><i></i><b>${escapeHTML(project.type)}</b></div>`;
+      if (project.format === 'disc') {
+        const discId = escapeHTML(project.id);
+        const discTitle = escapeHTML(project.title);
+        const discPreview = previewImages.length ? `<div class="cara-b-preview" style="--preview-count:${previewImages.length}" aria-hidden="true">${previewImages.map((src, imageIndex) => `<img src="${escapeHTML(src)}" alt="" loading="lazy" decoding="async" style="--preview-index:${imageIndex}">`).join('')}<span class="cara-b-preview-tag">Vista previa</span></div>` : '';
+        return `
+        <div class="cara-b-positioner is-disc" data-cara-b-index="${index}" data-stack-x="${stackX}" data-stack-y="${stackY}" data-open-x="${openX.toFixed(2)}" data-open-y="${openY.toFixed(2)}" data-open-z="20" data-initial-rotation="-5" data-final-rotation="0" data-scale="1">
+          <article class="cara-b-disc-object ${statusClass}" aria-labelledby="${discId}-title">
+            <div class="cara-b-disc-stage">
+              <button class="cara-b-disc" type="button" aria-pressed="false" aria-label="Disco de ${discTitle}. Arrástralo para girarlo y púlsalo para darle la vuelta.">
+                <span class="cara-b-disc-body">
+                  <span class="cara-b-disc-edge" style="--edge-z:.75" aria-hidden="true"></span><span class="cara-b-disc-edge" style="--edge-z:0" aria-hidden="true"></span><span class="cara-b-disc-edge" style="--edge-z:-.75" aria-hidden="true"></span>
+                  <span class="cara-b-disc-face is-label" aria-hidden="true">
+                    <img class="cara-b-disc-art" src="${escapeHTML(project.discArt)}" alt="" decoding="async" draggable="false">
+                    <svg class="cara-b-disc-rim" viewBox="0 0 200 200"><defs><path id="${discId}-rim" d="M100,100 m-89,0 a89,89 0 1,1 178,0 a89,89 0 1,1 -178,0"/></defs><text><textPath href="#${discId}-rim">${escapeHTML(project.discRim || project.title)}</textPath></text></svg>
+                    <span class="cara-b-disc-meta is-left">${escapeHTML(project.artLabel || '')}</span><span class="cara-b-disc-meta is-right">Disc 1</span>
+                    <span class="cara-b-disc-title">${discTitle}</span>
+                    <span class="cara-b-disc-hub"></span><span class="cara-b-disc-gloss"></span>
+                  </span>
+                  <span class="cara-b-disc-face is-data" aria-hidden="true"><span class="cara-b-disc-hub"><b>${discTitle} · Disc 1</b></span><span class="cara-b-disc-gloss"></span></span>
+                </span>
+              </button>
+              <span class="cara-b-disc-shadow" aria-hidden="true"></span>
+              <p class="cara-b-disc-hint" aria-hidden="true">Arrastra para girar · pulsa para darle la vuelta</p>
+            </div>
+            <div class="cara-b-disc-info">
+              <p class="cara-b-disc-kicker"><span>${escapeHTML(project.type)}</span><b>Disc ${number}</b></p>
+              ${discPreview}
+              <h3 id="${discId}-title">${discTitle}</h3>
+              <p class="cara-b-disc-copy">${escapeHTML(project.description)}</p>
+              <div class="cara-b-object-actions"><span class="cara-b-state ${statusClass}">${escapeHTML(project.statusLabel)}</span><a class="cara-b-open" href="${escapeHTML(project.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(project.actionLabel || 'Abrir proyecto')} <span aria-hidden="true">↗</span></a></div>
+            </div>
+          </article>
+        </div>`;
+      }
       const actionLabel = project.actionLabel ? project.actionLabel : project.featured ? 'Abrir 90 Minutos' : project.placeholder ? 'Abrir ejemplo' : 'Abrir proyecto';
       return `
         <div class="cara-b-positioner${project.featured ? ' is-featured' : ''}${previewImages.length ? ' has-preview' : ''}" data-cara-b-index="${index}" data-stack-x="${stackX}" data-stack-y="${stackY}" data-open-x="${openX.toFixed(2)}" data-open-y="${openY.toFixed(2)}" data-open-z="${20 + (index % 4) * 12}" data-initial-rotation="${initialRotation}" data-final-rotation="${finalRotation}" data-scale="${project.featured ? '1.08' : '1'}">
@@ -88,6 +122,91 @@
           </a>
         </div>`;
     }).join('');
+    caraBStack.querySelectorAll('.cara-b-disc').forEach((disc) => setupCaraBDisc(disc));
+  }
+
+  function setupCaraBDisc(disc) {
+    const body = disc.querySelector('.cara-b-disc-body');
+    const stage = disc.closest('.cara-b-disc-stage');
+    if (!body || !stage) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const restX = -16;
+    const state = { rx: restX, ry: -22, rz: 0, vx: 0, vy: 0, vz: 0, flip: 0, flipTarget: 0, dragging: false, moved: 0, hover: false, visible: false, frame: 0, last: 0, px: 0, py: 0 };
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const render = () => {
+      body.style.transform = `rotateX(${state.rx.toFixed(2)}deg) rotateY(${(state.ry + state.flip).toFixed(2)}deg) rotateZ(${state.rz.toFixed(2)}deg)`;
+      disc.style.setProperty('--disc-sheen', `${(state.ry * 2.4 + state.rx * 1.6 + state.rz * 0.5).toFixed(1)}deg`);
+      stage.style.setProperty('--disc-shadow-scale', (0.78 + Math.abs(Math.cos(state.rx * Math.PI / 180)) * 0.22).toFixed(3));
+    };
+    const tick = (time) => {
+      const step = state.last ? Math.min(3, (time - state.last) / 16.67) : 1;
+      state.last = time;
+      if (!state.dragging) {
+        state.ry += state.vx * step;
+        state.rx = clamp(state.rx + state.vy * step, -68, 68);
+        state.vx *= Math.pow(0.93, step);
+        state.vy *= Math.pow(0.93, step);
+        if (Math.abs(state.vy) < 0.08) state.rx += (restX - state.rx) * 0.025 * step;
+        if (!reduce.matches && !state.hover) state.rz += 0.2 * step;
+      }
+      state.rz += state.vz * step;
+      state.vz *= Math.pow(0.95, step);
+      state.flip += (state.flipTarget - state.flip) * Math.min(1, 0.13 * step);
+      render();
+      state.frame = state.visible ? window.requestAnimationFrame(tick) : 0;
+      if (!state.frame) state.last = 0;
+    };
+    const wake = () => { if (!state.frame && state.visible) state.frame = window.requestAnimationFrame(tick); };
+    const setGloss = (event) => {
+      const rect = disc.getBoundingClientRect();
+      disc.style.setProperty('--disc-gx', `${(((event.clientX - rect.left) / rect.width) * 100).toFixed(1)}%`);
+      disc.style.setProperty('--disc-gy', `${(((event.clientY - rect.top) / rect.height) * 100).toFixed(1)}%`);
+    };
+    disc.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      state.dragging = true; state.moved = 0; state.px = event.clientX; state.py = event.clientY; state.vx = 0; state.vy = 0;
+      disc.classList.add('is-dragging');
+      try { disc.setPointerCapture(event.pointerId); } catch (error) { /* sin captura */ }
+    });
+    disc.addEventListener('pointermove', (event) => {
+      setGloss(event);
+      if (!state.dragging) return;
+      const dx = event.clientX - state.px;
+      const dy = event.clientY - state.py;
+      state.px = event.clientX; state.py = event.clientY;
+      state.moved += Math.abs(dx) + Math.abs(dy);
+      state.ry += dx * 0.6; state.rx = clamp(state.rx - dy * 0.45, -68, 68);
+      state.vx = dx * 0.6; state.vy = -dy * 0.45;
+      render();
+    });
+    const release = () => { state.dragging = false; disc.classList.remove('is-dragging'); wake(); };
+    disc.addEventListener('pointerup', release);
+    disc.addEventListener('pointercancel', release);
+    disc.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') state.hover = true; });
+    disc.addEventListener('pointerleave', () => { state.hover = false; });
+    disc.addEventListener('click', (event) => {
+      if (state.moved > 6) { event.preventDefault(); state.moved = 0; return; }
+      state.flipTarget += 180;
+      if (!reduce.matches) state.vz = 9;
+      const flipped = Math.round(state.flipTarget / 180) % 2 === 1;
+      disc.classList.toggle('is-flipped', flipped);
+      disc.setAttribute('aria-pressed', String(flipped));
+      wake();
+    });
+    disc.addEventListener('keydown', (event) => {
+      const moves = { ArrowLeft: [0, -18], ArrowRight: [0, 18], ArrowUp: [12, 0], ArrowDown: [-12, 0] };
+      if (!moves[event.key]) return;
+      event.preventDefault();
+      state.rx = clamp(state.rx + moves[event.key][0], -68, 68);
+      state.ry += moves[event.key][1];
+      render();
+    });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => entries.forEach((entry) => { state.visible = entry.isIntersecting; wake(); }), { rootMargin: '120px' }).observe(stage);
+    } else {
+      state.visible = true; wake();
+    }
+    render();
   }
 
   const latestGrid = document.querySelector('#latest-grid');
