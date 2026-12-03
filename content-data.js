@@ -18,15 +18,15 @@ window.CIBERSEGURIA_CONTENT = Object.freeze({
     email: 'ciberseguria@gmail.com',
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     tees: [
-      { id: '01', title: "I need less week and more weekend", image: 'dealer/camiseta-01.webp', color: 'white' },
-      { id: '02', title: "Trust nobody. Not even localhost.", image: 'dealer/camiseta-02.webp' },
-      { id: '03', title: "I'm a CISO girl, in a ransomware world", image: 'dealer/camiseta-03.webp' },
-      { id: '04', title: "I hate Mondays and zero-days", image: 'dealer/camiseta-04.webp' },
-      { id: '05', title: "My first AI died because I went to school", image: 'dealer/camiseta-05.webp' },
-      { id: '06', title: "Esta IA superproductiva me ha regalado la jornada de 3 días", image: 'dealer/camiseta-06.webp' },
-      { id: '07', title: "Hang in there! The entire infrastructure depends on you", image: 'dealer/camiseta-07.webp' },
-      { id: '08', title: "My personal data is in a better place now", image: 'dealer/camiseta-08.webp', color: 'white' },
-      { id: '09', title: "Human in the loop", image: 'dealer/camiseta-09.webp' }
+      { id: '01', title: "I need less week and more weekend", image: 'dealer/camiseta-01.webp', imageLarge: 'dealer/camiseta-01-hd.webp', color: 'white' },
+      { id: '02', title: "Trust nobody. Not even localhost.", image: 'dealer/camiseta-02.webp', imageLarge: 'dealer/camiseta-02-hd.webp' },
+      { id: '03', title: "I'm a CISO girl, in a ransomware world", image: 'dealer/camiseta-03.webp', imageLarge: 'dealer/camiseta-03-hd.webp' },
+      { id: '04', title: "I hate Mondays and zero-days", image: 'dealer/camiseta-04.webp', imageLarge: 'dealer/camiseta-04-hd.webp' },
+      { id: '05', title: "My first AI died because I went to school", image: 'dealer/camiseta-05.webp', imageLarge: 'dealer/camiseta-05-hd.webp' },
+      { id: '06', title: "Esta IA superproductiva me ha regalado la jornada de 3 días", image: 'dealer/camiseta-06.webp', imageLarge: 'dealer/camiseta-06-hd.webp' },
+      { id: '07', title: "Hang in there! The entire infrastructure depends on you", image: 'dealer/camiseta-07.webp', imageLarge: 'dealer/camiseta-07-hd.webp' },
+      { id: '08', title: "My personal data is in a better place now", image: 'dealer/camiseta-08.webp', imageLarge: 'dealer/camiseta-08-hd.webp', color: 'white' },
+      { id: '09', title: "Human in the loop", image: 'dealer/camiseta-09.webp', imageLarge: 'dealer/camiseta-09-hd.webp' }
     ]
   },
   caraB: [

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#064bae"><meta property="og:title" content="CibersegurIA | IA ética y segura"><meta property="og:description" content="Conocimiento abierto para desplegar inteligencia artificial con garantías.">
   <meta property="og:type" content="website"><meta property="og:url" content="https://ciberseguria.com/"><meta property="og:image" content="https://ciberseguria.com/logociberseguria.png">
   <link rel="canonical" href="https://ciberseguria.com/"><link rel="icon" href="favicon.ico">
-  <link rel="stylesheet" href="style.css?v=20261203-dealer-4"><link rel="stylesheet" href="experience.css?v=20261203-dealer-4"><script src="content-data.js?v=20261203-dealer-4" defer></script><script src="script.js?v=20261203-dealer-4" defer></script><script src="eunomia/mundo.js?v=20261023-eunomia" defer></script><script src="eunomia/postal.js?v=20261023-eunomia" defer></script>
+  <link rel="stylesheet" href="style.css?v=20261203-dealer-5"><link rel="stylesheet" href="experience.css?v=20261203-dealer-5"><script src="content-data.js?v=20261203-dealer-5" defer></script><script src="script.js?v=20261203-dealer-5" defer></script><script src="eunomia/mundo.js?v=20261023-eunomia" defer></script><script src="eunomia/postal.js?v=20261023-eunomia" defer></script>
 </head>
 <body class="experience-page">
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
@@ -207,9 +207,14 @@
       <dialog class="dealer-detail" id="dealer-detail" aria-labelledby="dealer-detail-title">
         <div class="dealer-detail-inner">
           <button type="button" class="dealer-detail-close" data-dealer-close aria-label="Cerrar">×</button>
-          <div class="dealer-detail-stage" data-dealer-spin>
+          <div class="dealer-detail-stage" data-dealer-spin role="button" tabindex="0" aria-label="Ver el diseño en grande">
             <div class="dealer-detail-fly"><div class="dealer-detail-tee"></div></div>
-            <p class="dealer-detail-hint" aria-hidden="true">Arrastra para girarla</p>
+            <p class="dealer-detail-hint" aria-hidden="true">Arrastra para girarla · pincha para ver el diseño en grande</p>
+          </div>
+          <div class="dealer-zoom" data-dealer-zoom hidden role="dialog" aria-modal="true" aria-label="Diseño en grande">
+            <div class="dealer-zoom-bar"><button type="button" class="dealer-zoom-back" data-dealer-zoom-close>← Volver al modelo</button><p class="dealer-zoom-caption">Modelo <b data-dealer-zoom-number>01</b> · <span data-dealer-zoom-title></span></p></div>
+            <figure class="dealer-zoom-figure"><img data-dealer-zoom-img src="" alt=""></figure>
+            <div class="dealer-zoom-nav"><button type="button" data-dealer-zoom-prev aria-label="Diseño anterior">←</button><button type="button" data-dealer-zoom-next aria-label="Diseño siguiente">→</button></div>
           </div>
           <div class="dealer-detail-info">
             <p class="dealer-detail-kicker">Modelo <b data-dealer-number>01</b> / <span data-dealer-total>09</span></p>

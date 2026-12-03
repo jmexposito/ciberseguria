@@ -594,6 +594,20 @@ html,body { overflow-x:clip; }
 .dealer-detail-close:hover,.dealer-detail-close:focus-visible { background:var(--red); outline:2px solid var(--yellow); outline-offset:2px; }
 .dealer-detail-stage { position:relative; display:grid; place-items:center; min-height:470px; padding:30px 20px 46px; background:radial-gradient(circle at 50% 38%,rgba(255,255,255,.55),transparent 55%),var(--yellow); border-radius:4px 24px 24px; perspective:1200px; cursor:grab; touch-action:pan-y; user-select:none; }
 .dealer-detail-stage.is-dragging { cursor:grabbing; }
+.dealer-detail-stage:focus-visible { outline:3px solid var(--blue-dark); outline-offset:4px; }
+/* Diseño en grande */
+.dealer-zoom { position:fixed; inset:0; z-index:20; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:12px; padding:clamp(14px,2.4vw,28px); color:var(--white); background:radial-gradient(circle at 50% 45%,#1e2632,#0b0f15 70%); cursor:zoom-out; }
+.dealer-zoom[hidden] { display:none; }
+.dealer-zoom-bar { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.dealer-zoom-back { display:inline-flex; align-items:center; gap:10px; padding:12px 18px; color:var(--blue-dark); background:var(--yellow); border:0; border-radius:4px 16px 16px; box-shadow:4px 4px 0 var(--red); font:850 .72rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+.dealer-zoom-back:hover,.dealer-zoom-back:focus-visible { color:var(--white); background:var(--red); box-shadow:4px 4px 0 var(--yellow); outline:none; }
+.dealer-zoom-caption { margin:0; color:#c7d4e5; font:800 .66rem/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.09em; text-transform:uppercase; }
+.dealer-zoom-caption b { color:var(--yellow); }
+.dealer-zoom-figure { display:flex; align-items:center; justify-content:center; min-height:0; margin:0; }
+.dealer-zoom-figure img { display:block; max-width:min(100%,1100px); max-height:100%; object-fit:contain; filter:drop-shadow(0 24px 40px rgba(0,0,0,.55)); }
+.dealer-zoom-nav { display:flex; justify-content:center; gap:12px; }
+.dealer-zoom-nav button { width:46px; height:46px; color:var(--white); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.22); border-radius:4px 16px 16px; font-size:1.1rem; cursor:pointer; }
+.dealer-zoom-nav button:hover,.dealer-zoom-nav button:focus-visible { color:var(--blue-dark); background:var(--yellow); outline:none; }
 .dealer-detail-fly { position:relative; transform-style:preserve-3d; }
 .dealer-detail-fly::after { content:""; position:absolute; left:14%; right:14%; bottom:-26px; height:26px; border-radius:50%; background:radial-gradient(closest-side,rgba(17,24,32,.38),transparent); }
 .dealer-detail-tee { position:relative; color:#1b1e23; transform-style:preserve-3d; }

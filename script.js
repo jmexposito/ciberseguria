@@ -463,6 +463,48 @@
     const spin = dialog.querySelector('[data-dealer-spin]');
     const fly = dialog.querySelector('.dealer-detail-fly');
     const detailTee = dialog.querySelector('.dealer-detail-tee');
+    const zoomBox = dialog.querySelector('[data-dealer-zoom]');
+    const zoomImg = dialog.querySelector('[data-dealer-zoom-img]');
+    const zoomNumber = dialog.querySelector('[data-dealer-zoom-number]');
+    const zoomTitle = dialog.querySelector('[data-dealer-zoom-title]');
+    const zoomOpen = () => !zoomBox.hidden;
+    const fillZoom = () => {
+      const tee = tees[current];
+      zoomImg.src = tee.imageLarge || tee.image;
+      zoomImg.alt = `Diseño de la camiseta ${tee.id}: ${tee.title}`;
+      zoomNumber.textContent = tee.id;
+      zoomTitle.textContent = tee.title;
+    };
+    const openZoom = () => {
+      fillZoom();
+      zoomBox.hidden = false;
+      zoomBox.dataset.openedAt = String(performance.now());
+      dialog.classList.add('is-zoomed');
+      zoomBox.querySelector('[data-dealer-zoom-close]').focus({ preventScroll: true });
+      if (!reduce.matches && zoomImg.animate) {
+        const from = spin.getBoundingClientRect();
+        const to = zoomImg.getBoundingClientRect();
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+        const dy = from.top + from.height * 0.36 - (to.top + to.height / 2);
+        const scale = to.width ? Math.max(0.15, (from.width * 0.3) / to.width) : 0.3;
+        zoomImg.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${scale.toFixed(3)})`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        zoomBox.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+      }
+    };
+    const closeZoom = () => {
+      if (!zoomOpen()) return;
+      zoomBox.hidden = true;
+      dialog.classList.remove('is-zoomed');
+      spin.focus({ preventScroll: true });
+    };
+    zoomBox.addEventListener('click', (event) => {
+      if (performance.now() - Number(zoomBox.dataset.openedAt || 0) < 350) return;
+      if (event.target.closest('[data-dealer-zoom-prev]')) { show(current - 1, -1); return; }
+      if (event.target.closest('[data-dealer-zoom-next]')) { show(current + 1, 1); return; }
+      closeZoom();
+    });
+    dialog.addEventListener('cancel', (event) => { if (zoomOpen()) { event.preventDefault(); closeZoom(); } });
+    dialog.addEventListener('close', () => { zoomBox.hidden = true; dialog.classList.remove('is-zoomed'); });
     const detail = { turn: 0, turnV: 0, bend: 6, bendV: 0, twist: 0, twistV: 0, white: false, target: 0, chains: null, frame: 0, last: 0, dragging: null };
     let current = 0;
     let size = '';
@@ -523,6 +565,7 @@
       numberField.textContent = tee.id;
       buildDetail(tee);
       updateBuy();
+      if (zoomOpen()) fillZoom();
       if (swap && !reduce.matches) { detail.turn = swap * -70; detail.turnV = swap * 4; wakeDetail(); }
     };
     const openDetail = (index, origin) => {
@@ -557,7 +600,7 @@
     dialog.addEventListener('close', () => { if (buttons[current]) buttons[current].focus({ preventScroll: true }); });
 
     spin.addEventListener('pointerdown', (event) => {
-      detail.dragging = { x: event.clientX, last: event.clientX };
+      detail.dragging = { x: event.clientX, y: event.clientY, last: event.clientX, moved: 0, time: performance.now() };
       spin.classList.add('is-dragging');
       try { spin.setPointerCapture(event.pointerId); } catch (error) { /* sin captura */ }
       wakeDetail();
@@ -566,19 +609,27 @@
       if (!detail.dragging) return;
       const dx = event.clientX - detail.dragging.last;
       detail.dragging.last = event.clientX;
+      detail.dragging.moved = Math.max(detail.dragging.moved, Math.abs(event.clientX - detail.dragging.x) + Math.abs(event.clientY - detail.dragging.y));
       detail.turn += dx * 0.6;
       detail.turnV = dx * 0.6;
       if (reduce.matches) renderDetail(); else wakeDetail();
     });
-    const stopSpin = () => {
+    const stopSpin = (event) => {
       if (!detail.dragging) return;
+      const tap = event && event.type === 'pointerup' && detail.dragging.moved < 6 && performance.now() - detail.dragging.time < 600;
       detail.dragging = null;
+      detail.tapped = tap;
+      if (tap) { spin.classList.remove('is-dragging'); detail.turnV = 0; detail.target = Math.round(detail.turn / 180) * 180; wakeDetail(); return; }
       spin.classList.remove('is-dragging');
       detail.target = Math.round((detail.turn + detail.turnV * 6) / 180) * 180;
       if (reduce.matches) { detail.turn = detail.target; renderDetail(); } else wakeDetail();
     };
     spin.addEventListener('pointerup', stopSpin);
     spin.addEventListener('pointercancel', stopSpin);
+    spin.addEventListener('click', () => { if (detail.tapped) { detail.tapped = false; openZoom(); } });
+    spin.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openZoom(); }
+    });
     dialog.addEventListener('keydown', (event) => {
       if (event.target.closest('input')) return;
       if (event.key === 'ArrowRight') show(current + 1, 1);
