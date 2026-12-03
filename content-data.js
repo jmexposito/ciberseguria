@@ -13,6 +13,22 @@ window.CIBERSEGURIA_CONTENT = Object.freeze({
     { id: 'CHAMULLEANDO_02', number: '02', title: 'Por qué el “Role-Play” es el talón de Aquiles de la IA', description: 'Sobre el funcionamiento de los LLM bajo roleos de personajes.', date: '7 marzo 2026', dateTime: '2026-03-07T09:22:33+00:00', image: 'https://substackcdn.com/image/fetch/$s_!pJbF!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F444ac1c9-ca94-46e3-a28a-18c1f590224d_977x994.png', url: 'https://ciberseguria.substack.com/p/por-que-el-role-play-es-el-talon' },
     { id: 'CHAMULLEANDO_03', number: '03', title: '¿Y si PLURIBUS es el AGI en el metaverso?', description: 'Con spoilers: por qué la serie del creador de Breaking Bad tiene similitudes con la Inteligencia Artificial General.', date: '5 enero 2026', dateTime: '2026-01-05T10:19:50+00:00', image: 'https://substackcdn.com/image/fetch/$s_!dwo5!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4fc4b064-9655-4b69-a803-f9e868c39619_2281x1063.png', url: 'https://ciberseguria.substack.com/p/y-si-pluribus-es-el-agi-en-el-metaverso' }
   ],
+  dealer: {
+    price: '20 €',
+    email: 'ciberseguria@gmail.com',
+    sizes: ['S', 'M', 'L', 'XL', 'XXL'],
+    tees: [
+      { id: '01', title: "I need less week and more weekend", image: 'dealer/camiseta-01.webp', color: 'white' },
+      { id: '02', title: "Trust nobody. Not even localhost.", image: 'dealer/camiseta-02.webp' },
+      { id: '03', title: "I'm a CISO girl, in a ransomware world", image: 'dealer/camiseta-03.webp' },
+      { id: '04', title: "I hate Mondays and zero-days", image: 'dealer/camiseta-04.webp' },
+      { id: '05', title: "My first AI died because I went to school", image: 'dealer/camiseta-05.webp' },
+      { id: '06', title: "Esta IA superproductiva me ha regalado la jornada de 3 días", image: 'dealer/camiseta-06.webp' },
+      { id: '07', title: "Hang in there! The entire infrastructure depends on you", image: 'dealer/camiseta-07.webp' },
+      { id: '08', title: "My personal data is in a better place now", image: 'dealer/camiseta-08.webp', color: 'white' },
+      { id: '09', title: "Human in the loop", image: 'dealer/camiseta-09.webp' }
+    ]
+  },
   caraB: [
     { id: 'cara-b-01', title: 'Chosen One', group: 'Juegos para aprender ciberseguridad en sistemas de IA', type: 'Juego · Seguridad en IA', description: 'Una ficción ambientada en 2097 para reconocer fallos de confianza y manipulación del lenguaje en agentes de IA.', url: 'https://claude.ai/artifact/TUYsx2qC7wPtP8PFnrs51r', status: 'live', statusLabel: 'Disponible', format: 'disc', discArt: 'cara-b/chosen-one-disc.svg', discRim: 'CIBERSEGURIA · LA CARA B · DISC 1 · 2097 · TODO ES FICTICIO · NO APTO PARA AGENTES CRÉDULOS · ', featured: false, placeholder: false, artLabel: '2097', actionLabel: 'Jugar', images: ['cara-b/chosen-one-1.webp', 'cara-b/chosen-one-2.webp', 'cara-b/chosen-one-3.webp', 'cara-b/chosen-one-4.webp'] }
   ],

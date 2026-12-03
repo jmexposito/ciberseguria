@@ -209,6 +209,378 @@
     render();
   }
 
+  setupDealer(data.dealer);
+
+  function setupDealer(dealer) {
+    const scene = document.querySelector('[data-dealer-scene]');
+    const list = document.querySelector('#dealer-tees');
+    const dialog = document.querySelector('#dealer-detail');
+    if (!scene || !list || !dialog || !dealer || !Array.isArray(dealer.tees) || !dealer.tees.length) return;
+    const tees = dealer.tees;
+    const sizes = dealer.sizes || ['S', 'M', 'L', 'XL', 'XXL'];
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const touchOnly = window.matchMedia('(hover: none)');
+    const compactQuery = window.matchMedia('(max-width: 899px)');
+    const world = scene.querySelector('.dealer-world');
+    const zone = scene.querySelector('.dealer-zone');
+    const pad = (value) => String(value).padStart(2, '0');
+    const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+    const SIDE = 90;
+    const SPACING = 80;
+    const FIRST = 90;
+    const STRIPS = 8;
+
+    /* Tela: el frente es una cadena de tiras verticales que se doblan desde el centro */
+    const clothHTML = (kind, tee, width, height) => {
+      const strip = width / STRIPS;
+      const half = STRIPS / 2;
+      const slice = (offset) => `<span class="dealer-slice" style="left:${(1.5 - offset).toFixed(2)}px;width:${width}px;height:${height}px"><svg viewBox="0 0 300 340" aria-hidden="true"><use href="#dealer-tee-${kind}"/></svg>${kind === 'front' ? `<img class="dealer-print" src="${escapeHTML(tee.image)}" alt="" decoding="async">` : ''}<span class="dealer-fabric"></span></span>`;
+      const panel = (offset) => `<span class="dealer-panel" style="--off:${(1.5 - offset).toFixed(2)}px">${slice(offset)}<span class="dealer-sshade"></span></span>`;
+      let right = '';
+      for (let j = STRIPS - 1; j >= half; j -= 1) right = `<span class="dealer-strip is-r" style="left:${j === half ? width / 2 : strip}px">${panel(j * strip)}${right}</span>`;
+      let left = '';
+      for (let j = 0; j < half; j += 1) left = `<span class="dealer-strip is-l" style="left:${j === half - 1 ? width / 2 - strip : -strip}px">${panel(j * strip)}${left}</span>`;
+      return `<span class="dealer-cloth is-${kind}" style="--sw:${strip.toFixed(3)}px;--tw:${width}px;--th:${height}px">${left}${right}</span>`;
+    };
+    const chainOf = (cloth) => {
+      const walk = (root) => { const out = []; let node = root; while (node) { out.push(node); node = node.querySelector(':scope > .dealer-strip'); } return out; };
+      return { right: walk(cloth.querySelector(':scope > .dealer-strip.is-r')), left: walk(cloth.querySelector(':scope > .dealer-strip.is-l')) };
+    };
+    const shadeFor = (angle, white) => ((1 - Math.max(0, Math.cos(angle * Math.PI / 180))) * (white ? 0.55 : 0.38) + 0.03).toFixed(3);
+    const bendChain = (chain, turn, bend, twist, white) => {
+      let total = 0;
+      chain.right.forEach((strip, j) => {
+        const angle = (j === 0 ? bend * 0.5 : bend) + twist * (j + 1) * 0.32;
+        total += angle;
+        strip.style.transform = `rotateY(${angle.toFixed(2)}deg)`;
+        strip.style.setProperty('--sd', shadeFor(turn + total, white));
+      });
+      total = 0;
+      chain.left.forEach((strip, j) => {
+        const angle = -((j === 0 ? bend * 0.5 : bend) - twist * (j + 1) * 0.32);
+        total += angle;
+        strip.style.transform = `rotateY(${angle.toFixed(2)}deg)`;
+        strip.style.setProperty('--sd', shadeFor(turn + total, white));
+      });
+    };
+
+    const TEE_W = 220;
+    const TEE_H = 250;
+    list.innerHTML = tees.map((tee, index) => `
+      <li class="dealer-slot" style="--x:${FIRST + index * SPACING}px">
+        <span class="dealer-mark" aria-hidden="true"></span>
+        <button type="button" class="dealer-tee${tee.color === 'white' ? ' is-white' : ''}" data-dealer-index="${index}" aria-label="Camiseta ${escapeHTML(tee.id)}: ${escapeHTML(tee.title)}. Ver detalle">
+          <svg class="dealer-hook" viewBox="0 0 300 76" aria-hidden="true"><use href="#dealer-hook"/></svg>
+          <span class="dealer-body">
+            ${clothHTML('front', tee, TEE_W, TEE_H)}
+            <span class="dealer-profile"><svg viewBox="0 0 80 340" aria-hidden="true"><use href="#dealer-tee-profile"/></svg><span class="dealer-fabric"></span></span>
+          </span>
+          <svg class="dealer-hanger-side" viewBox="0 0 24 76" aria-hidden="true"><use href="#dealer-hanger-profile"/></svg>
+          <span class="dealer-price-tag" aria-hidden="true"><b>${escapeHTML(tee.id)}</b>20 €</span>
+        </button>
+      </li>`).join('');
+
+    const buttons = [...list.querySelectorAll('.dealer-tee')];
+    const marks = [...list.querySelectorAll('.dealer-mark')];
+    const bodies = buttons.map((button) => button.querySelector('.dealer-body'));
+    const chains = buttons.map((button) => chainOf(button.querySelector('.dealer-cloth')));
+    const state = buttons.map((button, index) => ({
+      white: button.classList.contains('is-white'),
+      turn: SIDE, turnV: 0, push: 0, pushV: 0, lift: 0, liftV: 0, pz: 0, pzV: 0,
+      swing: 0, swingV: 0, tilt: 0, tiltV: 0, flutter: 0,
+      bend: 6, bendV: 0, twist: 0, twistV: 0,
+      phase: index * 1.7, side: SIDE + [-6, 3, -2, 5, -4, 2, -5, 4, -1][index % 9], x: FIRST + index * SPACING
+    }));
+    let hovered = -1;
+    let focused = -1;
+    let showcase = -1;
+    let visible = false;
+    let frame = 0;
+    let last = 0;
+    let pointer = null;
+    let tiltX = 0;
+    let tiltY = 0;
+    let targetX = 0;
+    let targetY = 0;
+
+    const layout = () => {
+      const compact = compactQuery.matches;
+      scene.classList.toggle('is-compact', compact);
+      const scale = Math.min(1, scene.clientWidth / (compact ? 960 : 1180));
+      scene.style.setProperty('--dealer-scale', scale.toFixed(4));
+      scene.style.setProperty('--dealer-height', `${Math.round((compact ? 430 : 560) * scale)}px`);
+    };
+    layout();
+    window.addEventListener('resize', layout);
+    if (compactQuery.addEventListener) compactQuery.addEventListener('change', layout);
+
+    const spring = (item, key, target, k, damping, step) => {
+      item[`${key}V`] += (k * (target - item[key]) - damping * item[`${key}V`]) * step;
+      item[key] += item[`${key}V`] * step;
+    };
+    const currentActive = () => (hovered > -1 ? hovered : focused > -1 ? focused : showcase);
+    const render = (item, index) => {
+      buttons[index].style.transform = `translate3d(${item.push.toFixed(2)}px, ${item.lift.toFixed(2)}px, ${item.pz.toFixed(2)}px) rotateZ(${item.swing.toFixed(2)}deg) rotateX(${item.tilt.toFixed(2)}deg) rotateY(${item.turn.toFixed(2)}deg)`;
+      bodies[index].style.transform = `rotateX(${item.flutter.toFixed(2)}deg) rotateZ(${(item.flutter * -0.25).toFixed(2)}deg)`;
+      const facing = Math.cos(item.turn * Math.PI / 180);
+      buttons[index].style.setProperty('--face-o', clamp((facing - 0.1) / 0.3, 0, 1).toFixed(3));
+      buttons[index].style.setProperty('--profile-o', clamp((0.85 - facing) / 0.3, 0, 1).toFixed(3));
+      if (facing > 0.08) bendChain(chains[index], item.turn, item.bend, item.twist, item.white);
+    };
+    const tick = (time) => {
+      const step = last ? Math.min(3, (time - last) / 16.67) : 1;
+      last = time;
+      const active = currentActive();
+      const calm = reduce.matches;
+      let busy = false;
+      state.forEach((item, index) => {
+        const isActive = index === active;
+        const distance = active > -1 ? index - active : 0;
+        const rawPush = active > -1 && distance !== 0 ? Math.sign(distance) * 70 * Math.pow(0.56, Math.abs(distance) - 1) : 0;
+        const pushTarget = clamp(rawPush, 34 - item.x, 796 - item.x);
+        if (calm) {
+          Object.assign(item, { turn: isActive ? 0 : item.side, push: pushTarget, lift: isActive ? -10 : 0, pz: isActive ? 70 : 0, swing: 0, tilt: 0, flutter: 0, bend: 6, twist: 0 });
+        } else {
+          const before = item.push;
+          spring(item, 'turn', isActive ? 0 : item.side, 0.045, 0.2, step);
+          spring(item, 'push', pushTarget, 0.06, 0.26, step);
+          spring(item, 'lift', isActive ? -10 : 0, 0.07, 0.3, step);
+          spring(item, 'pz', isActive ? 70 : 0, 0.05, 0.26, step);
+          const knock = (item.push - before) * 0.05;
+          const breeze = Math.sin(time / 1700 + item.phase) * 0.006 + Math.sin(time / 610 + item.phase * 2.3) * 0.003;
+          item.swingV += (-0.022 * item.swing - 0.028 * item.swingV + breeze + knock) * step;
+          item.swing = clamp(item.swing + item.swingV * step, -6, 6);
+          if (Math.abs(item.swing) >= 6) item.swingV *= -0.4;
+          item.tiltV += (-0.03 * item.tilt - 0.034 * item.tiltV + breeze * 0.8) * step;
+          item.tilt = clamp(item.tilt + item.tiltV * step, -16, 16);
+          spring(item, 'twist', clamp(-item.turnV * 1.9, -18, 18), 0.11, 0.16, step);
+          item.bendV += (Math.abs(item.turnV) * 0.05 + Math.abs(item.swingV) * 0.04 + Math.sin(time / 900 + item.phase) * 0.004) * step;
+          spring(item, 'bend', isActive ? 4.5 : 6, 0.05, 0.11, step);
+          item.bend = clamp(item.bend, -4, 16);
+          const flutterTarget = clamp(-(item.tiltV * 3.5 + item.swingV * 1.2 + item.turnV * 0.05), -7, 7);
+          item.flutter += (flutterTarget - item.flutter) * Math.min(1, 0.12 * step);
+        }
+        render(item, index);
+        if (Math.abs(item.turnV) + Math.abs(item.pushV) + Math.abs(item.swingV) + Math.abs(item.tiltV) + Math.abs(item.twistV) > 0.01) busy = true;
+      });
+      tiltX += (targetX - tiltX) * 0.06 * step;
+      tiltY += (targetY - tiltY) * 0.06 * step;
+      world.style.setProperty('--dealer-tilt-x', `${tiltX.toFixed(2)}deg`);
+      world.style.setProperty('--dealer-tilt-y', `${tiltY.toFixed(2)}deg`);
+      frame = visible && (busy || !calm) ? window.requestAnimationFrame(tick) : 0;
+      if (!frame) last = 0;
+    };
+    const wake = () => { if (!frame && visible) frame = window.requestAnimationFrame(tick); };
+
+    const markX = () => marks.map((mark) => { const rect = mark.getBoundingClientRect(); return rect.left + rect.width / 2; });
+    const pick = (x, y) => {
+      const area = zone.getBoundingClientRect();
+      if (y < area.top - 10 || y > area.bottom || x < area.left - 40 || x > area.right + 40) return -1;
+      const xs = markX();
+      const gap = xs.length > 1 ? Math.abs(xs[1] - xs[0]) : 80;
+      let best = -1;
+      let bestDistance = Infinity;
+      xs.forEach((value, index) => { const distance = Math.abs(value - x); if (distance < bestDistance) { bestDistance = distance; best = index; } });
+      return bestDistance <= gap * 0.75 ? best : -1;
+    };
+    const brush = (x, y, dx, dy) => {
+      if (reduce.matches) return;
+      const area = zone.getBoundingClientRect();
+      if (y < area.top || y > area.bottom) return;
+      const xs = markX();
+      const gap = xs.length > 1 ? Math.abs(xs[1] - xs[0]) : 80;
+      xs.forEach((value, index) => {
+        const distance = Math.abs(value - x);
+        if (distance > gap * 0.9) return;
+        const strength = 1 - distance / (gap * 0.9);
+        state[index].swingV += clamp(dx * 0.01, -0.22, 0.22) * strength;
+        state[index].tiltV += clamp(dy * 0.02 + Math.sign(dx || 1) * Math.min(Math.abs(dx), 30) * 0.018, -0.6, 0.6) * strength;
+      });
+    };
+
+    scene.addEventListener('pointermove', (event) => {
+      const rect = scene.getBoundingClientRect();
+      if (!reduce.matches && !compactQuery.matches) {
+        targetY = ((event.clientX - rect.left) / rect.width - 0.5) * 12;
+        targetX = ((event.clientY - rect.top) / rect.height - 0.5) * -4;
+      }
+      if (pointer) brush(event.clientX, event.clientY, event.clientX - pointer.x, event.clientY - pointer.y);
+      pointer = { x: event.clientX, y: event.clientY };
+      if (event.pointerType === 'mouse') {
+        hovered = pick(event.clientX, event.clientY);
+        scene.classList.toggle('is-pointing', hovered > -1);
+      }
+      wake();
+    });
+    scene.addEventListener('pointerleave', () => { pointer = null; targetX = 0; targetY = 0; hovered = -1; scene.classList.remove('is-pointing'); wake(); });
+    scene.addEventListener('click', (event) => {
+      let index = -1;
+      if (event.detail === 0) {
+        const own = event.target.closest && event.target.closest('.dealer-tee');
+        index = own ? buttons.indexOf(own) : -1;
+      } else {
+        index = pick(event.clientX, event.clientY);
+      }
+      if (index > -1) openDetail(index, buttons[index]);
+    });
+    buttons.forEach((button, index) => {
+      button.addEventListener('focus', () => { focused = index; wake(); });
+      button.addEventListener('blur', () => { if (focused === index) focused = -1; wake(); });
+    });
+
+    let showcaseTimer = 0;
+    const runShowcase = () => {
+      window.clearInterval(showcaseTimer);
+      if (!touchOnly.matches || !visible) { showcase = -1; return; }
+      showcaseTimer = window.setInterval(() => { if (dialog.open) return; showcase = (showcase + 1) % buttons.length; wake(); }, 2800);
+    };
+    if ('IntersectionObserver' in window) {
+      let greeted = false;
+      new IntersectionObserver((entries) => entries.forEach((entry) => {
+        visible = entry.isIntersecting;
+        if (visible && !greeted && !reduce.matches) {
+          greeted = true;
+          state.forEach((item, index) => window.setTimeout(() => { item.swingV += 1.1; item.tiltV += 0.6; wake(); }, 160 + index * 110));
+        }
+        runShowcase();
+        wake();
+      }), { rootMargin: '80px' }).observe(scene);
+    } else { visible = true; runShowcase(); wake(); }
+    state.forEach(render);
+
+    /* Detalle en primer plano */
+    const nameField = dialog.querySelector('[data-dealer-name]');
+    const numberField = dialog.querySelector('[data-dealer-number]');
+    const totalField = dialog.querySelector('[data-dealer-total]');
+    const sizesField = dialog.querySelector('[data-dealer-sizes]');
+    const buy = dialog.querySelector('[data-dealer-buy]');
+    const note = dialog.querySelector('[data-dealer-note]');
+    const spin = dialog.querySelector('[data-dealer-spin]');
+    const fly = dialog.querySelector('.dealer-detail-fly');
+    const detailTee = dialog.querySelector('.dealer-detail-tee');
+    const detail = { turn: 0, turnV: 0, bend: 6, bendV: 0, twist: 0, twistV: 0, white: false, target: 0, chains: null, frame: 0, last: 0, dragging: null };
+    let current = 0;
+    let size = '';
+
+    totalField.textContent = pad(tees.length);
+    sizesField.innerHTML = sizes.map((value) => `<label class="dealer-size"><input type="radio" name="dealer-size" value="${escapeHTML(value)}"><span>${escapeHTML(value)}</span></label>`).join('');
+
+    const renderDetail = () => {
+      detailTee.style.transform = `rotateY(${detail.turn.toFixed(2)}deg)`;
+      if (!detail.chains) return;
+      bendChain(detail.chains.front, detail.turn, detail.bend, detail.twist, detail.white);
+      bendChain(detail.chains.back, detail.turn + 180, detail.bend, detail.twist, detail.white);
+    };
+    const detailTick = (time) => {
+      const step = detail.last ? Math.min(3, (time - detail.last) / 16.67) : 1;
+      detail.last = time;
+      if (!detail.dragging) spring(detail, 'turn', detail.target, 0.05, 0.22, step);
+      spring(detail, 'twist', clamp(-detail.turnV * 0.9, -9, 9), 0.1, 0.16, step);
+      detail.bendV += Math.abs(detail.turnV) * 0.04 * step;
+      spring(detail, 'bend', 6, 0.05, 0.11, step);
+      detail.bend = clamp(detail.bend, -4, 16);
+      renderDetail();
+      const moving = detail.dragging || Math.abs(detail.turnV) + Math.abs(detail.twistV) + Math.abs(detail.bendV) > 0.004 || Math.abs(detail.turn - detail.target) > 0.05;
+      detail.frame = dialog.open && moving && !reduce.matches ? window.requestAnimationFrame(detailTick) : 0;
+      if (!detail.frame) detail.last = 0;
+    };
+    const wakeDetail = () => { if (!detail.frame && dialog.open && !reduce.matches) detail.frame = window.requestAnimationFrame(detailTick); };
+    const buildDetail = (tee) => {
+      const width = Math.round(Math.min(380, spin.clientWidth * 0.84) || 340);
+      const height = Math.round(width * 340 / 300);
+      detailTee.style.width = `${width}px`;
+      detailTee.style.height = `${height}px`;
+      detailTee.classList.toggle('is-white', tee.color === 'white');
+      detailTee.innerHTML = `${clothHTML('front', tee, width, height)}<span class="dealer-detail-back">${clothHTML('back', tee, width, height)}</span>`;
+      detail.chains = { front: chainOf(detailTee.querySelector('.dealer-cloth.is-front')), back: chainOf(detailTee.querySelector('.dealer-cloth.is-back')) };
+      detail.white = tee.color === 'white';
+      Object.assign(detail, { turn: 0, turnV: 0, target: 0, bend: 6, bendV: 0, twist: 0, twistV: 0 });
+      renderDetail();
+    };
+    const updateBuy = () => {
+      const tee = tees[current];
+      if (!size) {
+        buy.setAttribute('aria-disabled', 'true');
+        buy.setAttribute('href', '#');
+        note.textContent = 'Elige una talla para continuar. Se abrirá tu correo con el pedido listo para enviar.';
+        return;
+      }
+      const subject = `Compra camiseta ${tee.id} - talla ${size}`;
+      const body = `Hola:\n\nMe gustaría comprar la camiseta ${tee.id} («${tee.title}») en talla ${size} (${dealer.price || '20 €'}, envío incluido).\n\n¿Me indicas cómo realizar el pago y qué datos necesitas para el envío?\n\nGracias.`;
+      buy.setAttribute('href', `mailto:${dealer.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
+      buy.setAttribute('aria-disabled', 'false');
+      note.textContent = `Camiseta ${tee.id} · talla ${size}. Se abrirá tu correo con el pedido listo para enviar.`;
+    };
+    const show = (index, swap) => {
+      current = (index + tees.length) % tees.length;
+      const tee = tees[current];
+      nameField.textContent = tee.title;
+      numberField.textContent = tee.id;
+      buildDetail(tee);
+      updateBuy();
+      if (swap && !reduce.matches) { detail.turn = swap * -70; detail.turnV = swap * 4; wakeDetail(); }
+    };
+    const openDetail = (index, origin) => {
+      if (typeof dialog.showModal === 'function') dialog.showModal(); else dialog.setAttribute('open', '');
+      show(index);
+      if (!reduce.matches && origin && fly.animate) {
+        const from = origin.querySelector('.dealer-body').getBoundingClientRect();
+        const to = fly.getBoundingClientRect();
+        const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+        const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+        fly.animate([
+          { transform: `translate(${dx}px, ${dy}px) scale(${Math.max(0.2, from.height / to.height).toFixed(3)})` },
+          { transform: 'translate(0, 0) scale(1.03)', offset: 0.72 },
+          { transform: 'translate(0, 0) scale(1)' }
+        ], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
+        detail.turn = state[index].turn; detail.turnV = -2; wakeDetail();
+      }
+    };
+
+    sizesField.addEventListener('change', (event) => { size = event.target.value; updateBuy(); });
+    buy.addEventListener('click', (event) => {
+      if (buy.getAttribute('aria-disabled') === 'true') {
+        event.preventDefault();
+        note.textContent = 'Primero elige una talla.';
+        sizesField.querySelector('input').focus();
+      }
+    });
+    dialog.querySelector('[data-dealer-prev]').addEventListener('click', () => show(current - 1, -1));
+    dialog.querySelector('[data-dealer-next]').addEventListener('click', () => show(current + 1, 1));
+    dialog.querySelector('[data-dealer-close]').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => { if (buttons[current]) buttons[current].focus({ preventScroll: true }); });
+
+    spin.addEventListener('pointerdown', (event) => {
+      detail.dragging = { x: event.clientX, last: event.clientX };
+      spin.classList.add('is-dragging');
+      try { spin.setPointerCapture(event.pointerId); } catch (error) { /* sin captura */ }
+      wakeDetail();
+    });
+    spin.addEventListener('pointermove', (event) => {
+      if (!detail.dragging) return;
+      const dx = event.clientX - detail.dragging.last;
+      detail.dragging.last = event.clientX;
+      detail.turn += dx * 0.6;
+      detail.turnV = dx * 0.6;
+      if (reduce.matches) renderDetail(); else wakeDetail();
+    });
+    const stopSpin = () => {
+      if (!detail.dragging) return;
+      detail.dragging = null;
+      spin.classList.remove('is-dragging');
+      detail.target = Math.round((detail.turn + detail.turnV * 6) / 180) * 180;
+      if (reduce.matches) { detail.turn = detail.target; renderDetail(); } else wakeDetail();
+    };
+    spin.addEventListener('pointerup', stopSpin);
+    spin.addEventListener('pointercancel', stopSpin);
+    dialog.addEventListener('keydown', (event) => {
+      if (event.target.closest('input')) return;
+      if (event.key === 'ArrowRight') show(current + 1, 1);
+      if (event.key === 'ArrowLeft') show(current - 1, -1);
+    });
+  }
+
   const latestGrid = document.querySelector('#latest-grid');
   if (latestGrid) {
     latestGrid.innerHTML = data.latest.map((post, index) => `
