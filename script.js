@@ -232,9 +232,10 @@
 
     /* Tela: el frente es una cadena de tiras verticales que se doblan desde el centro */
     const clothHTML = (kind, tee, width, height) => {
+      const tone = tee.color === 'white' ? 'white' : 'black';
       const strip = width / STRIPS;
       const half = STRIPS / 2;
-      const slice = (offset) => `<span class="dealer-slice" style="left:${(1.5 - offset).toFixed(2)}px;width:${width}px;height:${height}px"><svg viewBox="0 0 300 340" aria-hidden="true"><use href="#dealer-tee-${kind}"/></svg>${kind === 'front' ? `<img class="dealer-print" src="${escapeHTML(tee.image)}" alt="" decoding="async">` : ''}<span class="dealer-fabric"></span></span>`;
+      const slice = (offset) => `<span class="dealer-slice" style="left:${(1.5 - offset).toFixed(2)}px;width:${width}px;height:${height}px"><svg viewBox="0 0 300 340" aria-hidden="true"><use href="#dealer-tee-${kind}"/></svg>${kind === 'front' ? `<img class="dealer-print" src="${escapeHTML(tee.image)}" alt="" decoding="async">` : ''}<img class="dealer-light" src="dealer/tee-${kind}-${tone}.webp" alt="" decoding="async"><span class="dealer-fabric"></span></span>`;
       const panel = (offset) => `<span class="dealer-panel" style="--off:${(1.5 - offset).toFixed(2)}px">${slice(offset)}<span class="dealer-sshade"></span></span>`;
       let right = '';
       for (let j = STRIPS - 1; j >= half; j -= 1) right = `<span class="dealer-strip is-r" style="left:${j === half ? width / 2 : strip}px">${panel(j * strip)}${right}</span>`;
@@ -269,11 +270,11 @@
     list.innerHTML = tees.map((tee, index) => `
       <li class="dealer-slot" style="--x:${FIRST + index * SPACING}px">
         <span class="dealer-mark" aria-hidden="true"></span>
+        <span class="dealer-floor-shadow" aria-hidden="true"></span>
         <button type="button" class="dealer-tee${tee.color === 'white' ? ' is-white' : ''}" data-dealer-index="${index}" aria-label="Camiseta ${escapeHTML(tee.id)}: ${escapeHTML(tee.title)}. Ver detalle">
-          <svg class="dealer-hook" viewBox="0 0 300 76" aria-hidden="true"><use href="#dealer-hook"/></svg>
           <span class="dealer-body">
             ${clothHTML('front', tee, TEE_W, TEE_H)}
-            <span class="dealer-profile"><svg viewBox="0 0 80 340" aria-hidden="true"><use href="#dealer-tee-profile"/></svg><span class="dealer-fabric"></span></span>
+            <span class="dealer-profile"><svg viewBox="0 0 80 340" aria-hidden="true"><use href="#dealer-tee-profile"/></svg><img class="dealer-light" src="dealer/tee-side-${tee.color === 'white' ? 'white' : 'black'}.webp" alt="" decoding="async"><span class="dealer-fabric"></span></span>
           </span>
           <svg class="dealer-hanger-side" viewBox="0 0 24 76" aria-hidden="true"><use href="#dealer-hanger-profile"/></svg>
           <span class="dealer-price-tag" aria-hidden="true"><b>${escapeHTML(tee.id)}</b>20 €</span>
@@ -283,10 +284,11 @@
     const buttons = [...list.querySelectorAll('.dealer-tee')];
     const marks = [...list.querySelectorAll('.dealer-mark')];
     const bodies = buttons.map((button) => button.querySelector('.dealer-body'));
+    const floorShadows = [...list.querySelectorAll('.dealer-floor-shadow')];
     const chains = buttons.map((button) => chainOf(button.querySelector('.dealer-cloth')));
     const state = buttons.map((button, index) => ({
       white: button.classList.contains('is-white'),
-      turn: SIDE, turnV: 0, push: 0, pushV: 0, lift: 0, liftV: 0, pz: 0, pzV: 0,
+      turn: SIDE, turnV: 0, push: 0, pushV: 0, lift: 0, liftV: 0, pz: 0, pzV: 0, zoom: 1, zoomV: 0,
       swing: 0, swingV: 0, tilt: 0, tiltV: 0, flutter: 0,
       bend: 6, bendV: 0, twist: 0, twistV: 0,
       phase: index * 1.7, side: SIDE + [-6, 3, -2, 5, -4, 2, -5, 4, -1][index % 9], x: FIRST + index * SPACING
@@ -320,7 +322,9 @@
     };
     const currentActive = () => (hovered > -1 ? hovered : focused > -1 ? focused : showcase);
     const render = (item, index) => {
-      buttons[index].style.transform = `translate3d(${item.push.toFixed(2)}px, ${item.lift.toFixed(2)}px, ${item.pz.toFixed(2)}px) rotateZ(${item.swing.toFixed(2)}deg) rotateX(${item.tilt.toFixed(2)}deg) rotateY(${item.turn.toFixed(2)}deg)`;
+      buttons[index].style.transform = `translate3d(${item.push.toFixed(2)}px, ${item.lift.toFixed(2)}px, ${item.pz.toFixed(2)}px) scale(${item.zoom.toFixed(4)}) rotateZ(${item.swing.toFixed(2)}deg) rotateX(${item.tilt.toFixed(2)}deg) rotateY(${item.turn.toFixed(2)}deg)`;
+      floorShadows[index].style.transform = `translate3d(${item.push.toFixed(2)}px, 0, ${(item.pz * 0.9).toFixed(2)}px) rotateX(90deg) scale(${(0.55 + 0.45 * Math.abs(Math.cos(item.turn * Math.PI / 180)) * item.zoom).toFixed(3)}, ${(0.9 + item.zoom * 0.1).toFixed(3)})`;
+      floorShadows[index].style.opacity = (0.55 + (item.zoom - 1) * 1.2).toFixed(3);
       bodies[index].style.transform = `rotateX(${item.flutter.toFixed(2)}deg) rotateZ(${(item.flutter * -0.25).toFixed(2)}deg)`;
       const facing = Math.cos(item.turn * Math.PI / 180);
       buttons[index].style.setProperty('--face-o', clamp((facing - 0.1) / 0.3, 0, 1).toFixed(3));
@@ -336,16 +340,17 @@
       state.forEach((item, index) => {
         const isActive = index === active;
         const distance = active > -1 ? index - active : 0;
-        const rawPush = active > -1 && distance !== 0 ? Math.sign(distance) * 70 * Math.pow(0.56, Math.abs(distance) - 1) : 0;
+        const rawPush = active > -1 && distance !== 0 ? Math.sign(distance) * 108 * Math.pow(0.55, Math.abs(distance) - 1) : 0;
         const pushTarget = clamp(rawPush, 34 - item.x, 796 - item.x);
         if (calm) {
-          Object.assign(item, { turn: isActive ? 0 : item.side, push: pushTarget, lift: isActive ? -10 : 0, pz: isActive ? 70 : 0, swing: 0, tilt: 0, flutter: 0, bend: 6, twist: 0 });
+          Object.assign(item, { turn: isActive ? 0 : item.side, push: pushTarget, lift: isActive ? -10 : 0, pz: isActive ? 120 : 0, zoom: isActive ? 1.3 : 1, swing: 0, tilt: 0, flutter: 0, bend: 6, twist: 0 });
         } else {
           const before = item.push;
           spring(item, 'turn', isActive ? 0 : item.side, 0.045, 0.2, step);
           spring(item, 'push', pushTarget, 0.06, 0.26, step);
           spring(item, 'lift', isActive ? -10 : 0, 0.07, 0.3, step);
-          spring(item, 'pz', isActive ? 70 : 0, 0.05, 0.26, step);
+          spring(item, 'pz', isActive ? 120 : 0, 0.05, 0.26, step);
+          spring(item, 'zoom', isActive ? 1.3 : 1, 0.05, 0.27, step);
           const knock = (item.push - before) * 0.05;
           const breeze = Math.sin(time / 1700 + item.phase) * 0.006 + Math.sin(time / 610 + item.phase * 2.3) * 0.003;
           item.swingV += (-0.022 * item.swing - 0.028 * item.swingV + breeze + knock) * step;

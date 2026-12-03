@@ -537,7 +537,7 @@ html,body { overflow-x:clip; }
 .dealer-sign.is-compact { display:none; }
 /* Burro */
 .dealer-rack { position:absolute; left:300px; top:118px; width:830px; height:402px; transform-style:preserve-3d; transform:translateZ(30px); }
-.dealer-zone { position:absolute; left:30px; right:30px; top:0; height:300px; pointer-events:none; }
+.dealer-zone { position:absolute; left:30px; right:30px; top:0; height:380px; pointer-events:none; }
 .dealer-rail { position:absolute; left:0; right:0; top:0; height:13px; border-radius:7px; background:linear-gradient(180deg,#ffffff,#b8c1cd 35%,#7d8897 70%,#5a6472); box-shadow:0 8px 14px rgba(17,24,32,.16); }
 .dealer-rail.is-base { top:auto; bottom:44px; height:10px; opacity:.95; }
 .dealer-upright { position:absolute; top:-6px; width:13px; height:402px; border-radius:7px; background:linear-gradient(90deg,#5a6472,#eef2f7 42%,#9aa5b4 70%,#6f7a89); }
@@ -553,12 +553,8 @@ html,body { overflow-x:clip; }
 .dealer-tee { --dim:0; position:absolute; left:-110px; top:-3px; display:block; width:220px; height:282px; margin:0; padding:0; color:#1b1e23; background:none; border:0; cursor:pointer; transform-origin:110px 3px; transform-style:preserve-3d; -webkit-tap-highlight-color:transparent; }
 .dealer-tee.is-white { color:#f2f0ea; }
 .dealer-tee:focus-visible { outline:none; }
-.dealer-tee:focus-visible .dealer-hook { position:absolute; left:0; top:0; width:220px; height:auto; opacity:var(--face-o,1); transform:translateZ(-3px); pointer-events:none; }
+.dealer-tee:focus-visible .dealer-price-tag { outline:3px solid var(--blue-dark); outline-offset:2px; }
 .dealer-body { position:absolute; left:0; top:31px; width:220px; height:250px; transform-style:preserve-3d; transform-origin:50% 0; pointer-events:none; }
-.dealer-side { position:absolute; inset:0; opacity:var(--face-o,1); backface-visibility:hidden; -webkit-backface-visibility:hidden; }
-.dealer-side.is-front { transform:translateZ(1.2px); }
-.dealer-side.is-back { transform:rotateY(180deg) translateZ(1.2px); }
-.dealer-side svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
 .dealer-cloth { position:absolute; left:0; top:0; width:var(--tw); height:var(--th); transform-style:preserve-3d; }
 .dealer-strip { position:absolute; top:0; width:var(--sw); height:var(--th); transform-style:preserve-3d; }
 .dealer-strip.is-r { transform-origin:0 50%; }
@@ -574,13 +570,12 @@ html,body { overflow-x:clip; }
 .dealer-price-tag { position:absolute; left:124px; top:96px; display:grid; gap:2px; width:30px; padding:5px 0 4px; color:var(--blue-dark); background:var(--white); border-radius:2px 8px 8px; text-align:center; font:800 .5rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.04em; box-shadow:2px 2px 0 var(--red); opacity:var(--profile-o,0); backface-visibility:hidden; transform-origin:-14px 0; transform:rotateY(-90deg) translateZ(2px) rotate(7deg); pointer-events:none; }
 .dealer-price-tag::before { content:""; position:absolute; left:50%; top:-14px; width:1px; height:14px; background:rgba(17,24,32,.45); }
 .dealer-price-tag b { font-size:.62rem; }
-.dealer-print { position:absolute; left:31%; top:20%; width:38%; height:40%; object-fit:contain; object-position:50% 0; pointer-events:none; }
+.dealer-print { position:absolute; left:34%; top:21%; width:32%; height:34%; object-fit:contain; object-position:50% 0; pointer-events:none; }
 .is-white .dealer-print { mix-blend-mode:multiply; }
-.dealer-fabric,.dealer-shade { position:absolute; inset:0; pointer-events:none; -webkit-mask:url("dealer/tee-shape.svg") center/100% 100% no-repeat; mask:url("dealer/tee-shape.svg") center/100% 100% no-repeat; }
-.dealer-fabric { background:url("dealer/fabric.png") 0 0/64px 64px; mix-blend-mode:overlay; opacity:.45; }
-.is-white .dealer-fabric { mix-blend-mode:multiply; opacity:.16; }
-.dealer-shade { background:#000; opacity:var(--dim); }
-.dealer-tag { position:absolute; right:30px; top:74px; opacity:var(--face-o,1); padding:4px 6px 3px; color:var(--blue-dark); background:var(--white); border-radius:2px 8px 8px; font:800 .55rem/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.08em; box-shadow:2px 2px 0 var(--red); transform:translateZ(3px) rotate(9deg); pointer-events:none; }
+.dealer-light { position:absolute; inset:0; display:block; width:100%; height:100%; max-width:none; pointer-events:none; user-select:none; }
+.dealer-floor-shadow { position:absolute; left:-70px; top:370px; width:140px; height:54px; border-radius:50%; background:radial-gradient(closest-side,rgba(17,24,32,.3),rgba(17,24,32,.1) 60%,transparent); pointer-events:none; }
+.dealer-fabric { position:absolute; inset:0; pointer-events:none; -webkit-mask:url("dealer/tee-shape.svg") center/100% 100% no-repeat; mask:url("dealer/tee-shape.svg") center/100% 100% no-repeat; background:url("dealer/fabric.png") 0 0/64px 64px; mix-blend-mode:overlay; opacity:.22; }
+.is-white .dealer-fabric { mix-blend-mode:multiply; opacity:.08; }
 .dealer-hint { position:absolute; left:0; right:0; bottom:8px; margin:0; color:var(--blue-dark); text-align:center; font:800 .58rem/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.11em; text-transform:uppercase; opacity:.75; }
 .dealer-hint .is-touch { display:none; }
 .dealer-sprite { position:absolute; width:0; height:0; overflow:hidden; }
