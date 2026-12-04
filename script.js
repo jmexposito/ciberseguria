@@ -277,7 +277,7 @@
             <span class="dealer-profile"><svg viewBox="0 0 80 340" aria-hidden="true"><use href="#dealer-tee-profile"/></svg><img class="dealer-light" src="dealer/tee-side-${tee.color === 'white' ? 'white' : 'black'}.webp" alt="" decoding="async"><span class="dealer-fabric"></span></span>
           </span>
           <svg class="dealer-hanger-side" viewBox="0 0 24 76" aria-hidden="true"><use href="#dealer-hanger-profile"/></svg>
-          <span class="dealer-price-tag" aria-hidden="true"><b>${escapeHTML(tee.id)}</b>20 €</span>
+          <span class="dealer-price-tag" aria-hidden="true"><b>${escapeHTML(tee.id)}</b>Dona</span>
         </button>
       </li>`).join('');
 
@@ -458,6 +458,9 @@
     const numberField = dialog.querySelector('[data-dealer-number]');
     const totalField = dialog.querySelector('[data-dealer-total]');
     const sizesField = dialog.querySelector('[data-dealer-sizes]');
+    const amountsField = dialog.querySelector('[data-dealer-amounts]');
+    const amounts = Array.isArray(dealer.amounts) && dealer.amounts.length ? dealer.amounts : [20];
+    let amount = amounts[0];
     const buy = dialog.querySelector('[data-dealer-buy]');
     const note = dialog.querySelector('[data-dealer-note]');
     const spin = dialog.querySelector('[data-dealer-spin]');
@@ -510,6 +513,7 @@
     let size = '';
 
     totalField.textContent = pad(tees.length);
+    amountsField.innerHTML = amounts.map((value, index) => `<label class="dealer-size"><input type="radio" name="dealer-amount" value="${Number(value)}"${index === 0 ? ' checked' : ''}><span>${Number(value)} €</span></label>`).join('');
     sizesField.innerHTML = sizes.map((value) => `<label class="dealer-size"><input type="radio" name="dealer-size" value="${escapeHTML(value)}"><span>${escapeHTML(value)}</span></label>`).join('');
 
     const renderDetail = () => {
@@ -549,14 +553,14 @@
       if (!size) {
         buy.setAttribute('aria-disabled', 'true');
         buy.setAttribute('href', '#');
-        note.textContent = 'Elige una talla para continuar. Se abrirá tu correo con el pedido listo para enviar.';
+        note.textContent = 'Elige una talla para continuar. Se abrirá tu correo con la donación y la talla listas para enviar, y te responderé con cómo hacer la donación y los datos del envío.';
         return;
       }
-      const subject = `Compra camiseta ${tee.id} - talla ${size}`;
-      const body = `Hola:\n\nMe gustaría comprar la camiseta ${tee.id} («${tee.title}») en talla ${size} (${dealer.price || '20 €'}, envío incluido).\n\n¿Me indicas cómo realizar el pago y qué datos necesitas para el envío?\n\nGracias.`;
+      const subject = `Donación CibersegurIA - camiseta ${tee.id} - talla ${size}`;
+      const body = `Hola:\n\nMe gustaría hacer una donación de ${amount} € para mejorar el contenido multimedia de CibersegurIA y recibir la camiseta exclusiva ${tee.id} («${tee.title}») en talla ${size}, con envío incluido.\n\n¿Me indicas cómo realizar la donación y qué datos necesitas para el envío?\n\nGracias.`;
       buy.setAttribute('href', `mailto:${dealer.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
       buy.setAttribute('aria-disabled', 'false');
-      note.textContent = `Camiseta ${tee.id} · talla ${size}. Se abrirá tu correo con el pedido listo para enviar.`;
+      note.textContent = `Donación de ${amount} € · camiseta ${tee.id} · talla ${size}. Se abrirá tu correo con todo listo para enviar; te responderé con cómo hacer la donación y los datos del envío.`;
     };
     const show = (index, swap) => {
       current = (index + tees.length) % tees.length;
@@ -586,6 +590,7 @@
     };
 
     sizesField.addEventListener('change', (event) => { size = event.target.value; updateBuy(); });
+    amountsField.addEventListener('change', (event) => { amount = Number(event.target.value) || amounts[0]; updateBuy(); });
     buy.addEventListener('click', (event) => {
       if (buy.getAttribute('aria-disabled') === 'true') {
         event.preventDefault();

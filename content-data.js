@@ -14,7 +14,7 @@ window.CIBERSEGURIA_CONTENT = Object.freeze({
     { id: 'CHAMULLEANDO_03', number: '03', title: '¿Y si PLURIBUS es el AGI en el metaverso?', description: 'Con spoilers: por qué la serie del creador de Breaking Bad tiene similitudes con la Inteligencia Artificial General.', date: '5 enero 2026', dateTime: '2026-01-05T10:19:50+00:00', image: 'https://substackcdn.com/image/fetch/$s_!dwo5!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4fc4b064-9655-4b69-a803-f9e868c39619_2281x1063.png', url: 'https://ciberseguria.substack.com/p/y-si-pluribus-es-el-agi-en-el-metaverso' }
   ],
   dealer: {
-    price: '20 €',
+    amounts: [20, 30, 50],
     email: 'ciberseguria@gmail.com',
     sizes: ['S', 'M', 'L', 'XL', 'XXL'],
     tees: [
